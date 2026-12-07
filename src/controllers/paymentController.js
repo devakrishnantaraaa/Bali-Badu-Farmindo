@@ -312,10 +312,10 @@ async function bulkUpdateDeposits(req, res) {
 
         await client.query('BEGIN');
 
-        // 1. Update transfer_date pada invoices
+        // 1. Update transfer_date, status LUNAS, dan amount_paid pada invoices
         await client.query(
             `UPDATE invoices 
-             SET transfer_date = $1, updated_at = CURRENT_TIMESTAMP 
+             SET transfer_date = $1, status = 'LUNAS', amount_paid = amount_due, updated_at = CURRENT_TIMESTAMP 
              WHERE id = ANY($2::int[])`,
             [targetTransferDate, invoice_ids]
         );
