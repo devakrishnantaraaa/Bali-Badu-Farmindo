@@ -138,7 +138,8 @@
             justify-content: space-between;
         }
 
-        .custom-option:hover {
+        .custom-option:hover,
+        .custom-option.kbd-active {
             background-color: #fef3c7;
             color: #78350f;
         }
@@ -5835,6 +5836,24 @@
             const isProduct = lowerId.includes('product') || lowerId.includes('prod');
             const isSearchable = isCustomer || isProduct || selectEl.options.length > 3;
             let searchInput = null;
+            let activeKbdIndex = -1;
+
+            function getVisibleOptions() {
+                return Array.from(optionsContainer.querySelectorAll('.custom-option'))
+                    .filter(el => el.style.display !== 'none');
+            }
+
+            function updateKbdHighlight(idx) {
+                const visible = getVisibleOptions();
+                optionsContainer.querySelectorAll('.custom-option').forEach(el => el.classList.remove('kbd-active'));
+                if (visible.length === 0 || idx < 0 || idx >= visible.length) {
+                    activeKbdIndex = -1;
+                    return;
+                }
+                activeKbdIndex = idx;
+                visible[activeKbdIndex].classList.add('kbd-active');
+                visible[activeKbdIndex].scrollIntoView({ block: 'nearest' });
+            }
 
             if (isSearchable) {
                 const searchBox = document.createElement('div');
@@ -5880,6 +5899,36 @@
                         }
                     } else if (emptyMsg) {
                         emptyMsg.remove();
+                    }
+
+                    // Auto-highlight hasil pertama saat mengetik agar langsung bisa Enter / Arrow
+                    const visible = getVisibleOptions();
+                    updateKbdHighlight(q !== '' && visible.length > 0 ? 0 : -1);
+                });
+
+                // Navigasi Keyboard (ArrowUp, ArrowDown, Enter, Escape)
+                searchInput.addEventListener('keydown', (e) => {
+                    const visible = getVisibleOptions();
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        if (visible.length === 0) return;
+                        const nextIdx = activeKbdIndex < visible.length - 1 ? activeKbdIndex + 1 : 0;
+                        updateKbdHighlight(nextIdx);
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        if (visible.length === 0) return;
+                        const prevIdx = activeKbdIndex > 0 ? activeKbdIndex - 1 : visible.length - 1;
+                        updateKbdHighlight(prevIdx);
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (activeKbdIndex >= 0 && visible[activeKbdIndex]) {
+                            visible[activeKbdIndex].click();
+                        } else if (visible.length === 1) {
+                            visible[0].click();
+                        }
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        wrapper.classList.remove('open');
                     }
                 });
 
